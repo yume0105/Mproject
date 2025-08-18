@@ -45,26 +45,14 @@ class CursorRecorder:
 
     def plot_graph(self):
         import datetime
-        screen_width, screen_height = pyautogui.size()
-        if not self.positions:
-            try:
-                with open('cursor_positions.csv', 'r', encoding='utf-8') as f:
-                    reader = csv.DictReader(f)
-                    xs, ys = [], []
-                    for row in reader:
-                        xs.append(int(row['x']))
-                        ys.append(int(row['y']))
-            except Exception as e:
-                messagebox.showerror('エラー', f'CSV読み込み失敗: {e}')
-                return
-        else:
-            xs, ys = zip(*[(x, y) for x, y, _ in self.positions])
         import numpy as np
         from matplotlib.collections import LineCollection
-        import datetime
+        import matplotlib.patches as patches
 
+        # 画面サイズ取得
         screen_width, screen_height = pyautogui.size()
-        # xs, ysの定義を修正
+
+        # 座標データ取得
         if not self.positions:
             try:
                 with open('cursor_positions.csv', 'r', encoding='utf-8') as f:
@@ -79,47 +67,39 @@ class CursorRecorder:
         else:
             xs, ys = zip(*[(x, y) for x, y, _ in self.positions])
 
-        # xs, ysの定義を先に行う
-        import numpy as np
-        screen_width, screen_height = pyautogui.size()
-        if not self.positions:
-            try:
-                with open('cursor_positions.csv', 'r', encoding='utf-8') as f:
-                    reader = csv.DictReader(f)
-                    xs, ys = [], []
-                    for row in reader:
-                        xs.append(int(row['x']))
-                        ys.append(int(row['y']))
-            except Exception as e:
-                messagebox.showerror('エラー', f'CSV読み込み失敗: {e}')
-                return
-        else:
-            xs, ys = zip(*[(x, y) for x, y, _ in self.positions])
-
-        # 画面サイズに合わせてアスペクト比を調整
+        # アスペクト比・グラフ範囲
         aspect = screen_width / screen_height
         base_height = 6
         plt.figure(figsize=(base_height * aspect, base_height))
+        margin_x = int(screen_width * 0.1)
+        margin_y = int(screen_height * 0.1)
+        x_min = -margin_x
+        x_max = screen_width + margin_x
+        y_min = -margin_y
+        y_max = screen_height + margin_y
+
         plt.rcParams['font.family'] = 'Yu Gothic'
         plt.title('カーソル軌跡')
         plt.xlabel('X座標')
         plt.ylabel('Y座標')
-        plt.xlim(0, screen_width)
-        plt.ylim(screen_height, 0)  # y軸反転で左上が原点
+        plt.xlim(x_min, x_max)
+        plt.ylim(y_max, y_min)  # y軸反転で左上が原点
         plt.grid(True)
 
-        # 軌跡を線で描画し、色を時間で変化させる
+        # 画面サイズ枠
+        rect = patches.Rectangle((0, 0), screen_width, screen_height, linewidth=2, edgecolor='black', facecolor='none', zorder=3)
+        plt.gca().add_patch(rect)
+
+        # 軌跡（線）
         if len(xs) > 1:
-            from matplotlib.collections import LineCollection
             t = np.linspace(0, 1, len(xs)-1)
             points = np.array([xs, ys]).T.reshape(-1, 1, 2)
             segments = np.concatenate([points[:-1], points[1:]], axis=1)
             lc = LineCollection(segments, cmap='coolwarm', linewidth=2)
             lc.set_array(t)
             plt.gca().add_collection(lc)
-            # 実測時間（秒）を取得
+            # 実測時間（秒）
             if not self.positions:
-                # CSVから読み込んだ場合はタイムスタンプがないので表示しない
                 time_label = '時間経過（割合）'
             else:
                 elapsed = self.positions[-1][2] - self.positions[0][2]

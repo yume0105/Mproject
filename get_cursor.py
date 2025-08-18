@@ -79,7 +79,27 @@ class CursorRecorder:
         else:
             xs, ys = zip(*[(x, y) for x, y, _ in self.positions])
 
-        plt.figure(figsize=(8, 6))
+        # xs, ysの定義を先に行う
+        import numpy as np
+        screen_width, screen_height = pyautogui.size()
+        if not self.positions:
+            try:
+                with open('cursor_positions.csv', 'r', encoding='utf-8') as f:
+                    reader = csv.DictReader(f)
+                    xs, ys = [], []
+                    for row in reader:
+                        xs.append(int(row['x']))
+                        ys.append(int(row['y']))
+            except Exception as e:
+                messagebox.showerror('エラー', f'CSV読み込み失敗: {e}')
+                return
+        else:
+            xs, ys = zip(*[(x, y) for x, y, _ in self.positions])
+
+        # 画面サイズに合わせてアスペクト比を調整
+        aspect = screen_width / screen_height
+        base_height = 6
+        plt.figure(figsize=(base_height * aspect, base_height))
         plt.rcParams['font.family'] = 'Yu Gothic'
         plt.title('カーソル軌跡')
         plt.xlabel('X座標')
